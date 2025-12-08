@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 
 void print_usage() {
     printf("Key-Value Database CLI\n");
@@ -11,30 +10,7 @@ void print_usage() {
     printf("  put <key> <value>    - Store a key-value pair\n");
     printf("  get <key>           - Retrieve a value by key\n");
     printf("  delete <key>        - Delete a key-value pair\n");
-    printf("  list                - List all key-value pairs\n");
     printf("  help                - Show this help message\n");
-}
-
-void list_database(db_t* db) {
-    printf("Database contents:\n");
-    printf("----------------\n");
-    
-    int count = 0;
-    for (size_t i = 0; i < db->capacity; i++) {
-        entry_t* entry = db->table[i];
-        while (entry) {
-            printf("%s: %s\n", entry->key, entry->value);
-            count++;
-            entry = entry->next;
-        }
-    }
-    
-    if (count == 0) {
-        printf("Database is empty\n");
-    } else {
-        printf("----------------\n");
-        printf("Total: %d entries\n", count);
-    }
 }
 
 int main(int argc, char* argv[]) {
@@ -51,8 +27,8 @@ int main(int argc, char* argv[]) {
     }
     
     if (argc == 2) {
-        // No command, just list database contents
-        list_database(db);
+        // No command, just show help
+        print_usage();
         db_close(db);
         return 0;
     }
@@ -110,9 +86,6 @@ int main(int argc, char* argv[]) {
         } else {
             fprintf(stderr, "Error deleting key (code: %d)\n", result);
         }
-    } 
-    else if (strcmp(command, "list") == 0) {
-        list_database(db);
     } 
     else if (strcmp(command, "help") == 0) {
         print_usage();
