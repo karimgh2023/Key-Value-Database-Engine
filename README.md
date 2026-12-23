@@ -1,62 +1,57 @@
-Key-Value Database Engine
-===========================
-A simple, file-backed key-value database implemented in C.
+# Key-Value Database Engine
 
-Features
---------
-Persistent storage: Data is saved to disk and loaded on startup
-Hash table implementation: Efficient key-value storage with collision handling
-Automatic resizing: Hash table resizes when load factor exceeds 0.7
-Command-line interface: Easy to use CLI for database operations
-Error handling: Comprehensive error codes and messages
-Memory management: Proper allocation and freeing of resources
+A small key-value store written from scratch in C. Data lives in a hash table in memory and is saved to a binary file, so it survives between runs.
 
-Build Instructions
-------------------
-# Clone the repositorygit clone <repository-url>cd keyvalue-db# Build the projectmake# Run the database./kvdb mydatabase.db
+```console
+$ ./kvdb mydata.db put name "John Doe"
+Successfully stored: name = John Doe
+$ ./kvdb mydata.db get name
+John Doe
+$ ./kvdb mydata.db delete name
+Successfully deleted: name
+```
 
-Usage
------
-# Store data
-./kvdb mydatabase.db put name "John Doe"
+## How it works
 
-# Retrieve data
-./kvdb mydatabase.db get name
+| Concern | Approach |
+|---|---|
+| Hashing | djb2 string hash, 1,024 buckets at start |
+| Collisions | Separate chaining (linked list per bucket) |
+| Growth | Table doubles and rehashes when the load factor exceeds 0.7 |
+| Persistence | Entry count, then length-prefixed keys and values; loaded on open, rewritten on each change |
+| Errors | Typed error codes (`db_error_t`) returned by the API |
 
-# Delete data
-./kvdb mydatabase.db delete name
+## Build and run
 
-# Show help
-./kvdb mydatabase.db help
+Requires `gcc` and `make` on Linux, macOS or WSL.
 
-API 
------
-Database Operations : 
+```bash
+git clone https://github.com/karimgh2023/Key-Value-Database-Engine.git
+cd Key-Value-Database-Engine
+make
+./kvdb mydata.db help
+```
 
+## C API
 
-db_t* db_open(const char* filename);
-void db_close(db_t* db);
+```c
+db_t*      db_open(const char* filename);
 db_error_t db_put(db_t* db, const char* key, const char* value);
-char* db_get(db_t* db, const char* key);
+char*      db_get(db_t* db, const char* key);   /* caller frees the result */
 db_error_t db_delete(db_t* db, const char* key);
+void       db_close(db_t* db);
+```
 
-Error Codes
----------
-DB_SUCCESS: Operation completed successfully
-DB_ERROR: General error
-DB_KEY_NOT_FOUND: Key not found in database
-DB_MEMORY_ERROR: Memory allocation failed
-DB_FILE_ERROR: File operation failed
+## Limitations
 
-Project Structure
------------------- 
-keyvalue-db/
-├── db.h          # Header file with function declarations
-├── db.c          # Implementation with hash table and persistence
-├── main.c        # Command-line interface
-├── Makefile      # Build configuration
-└── README.md     # Project documentation
+- The whole file is rewritten on every change, so writes slow down as the data grows. An append-only log would fix this.
+- Single process only: there is no file locking.
+- The file format depends on the machine's word size and byte order.
 
-Contributing   
----------------
-Contributions are welcome! Please fork the repository and submit a pull request with your changes.
+## Structure
+
+```
+db.h      Public API and error codes
+db.c      Hash table and persistence
+main.c    Command-line interface
+```
